@@ -57,7 +57,7 @@ const ES = {
  "Atlas keeps up to {0} units per inventory. There is room for {1} more.": "Atlas guarda hasta {0} unidades por inventario. Caben {1} más.",
  "Automatic": "Automático",
  "Cancel": "Cancelar",
- "Changes the whole plugin, and the items already handed out in Atlas. Automatic follows Obsidian. Texts you write are not translated: each item can have its own version in the other language.": "Cambia todo el plugin y los objetos que ya has repartido en Atlas. Automático sigue el idioma de Obsidian. Lo que escribes no se traduce solo: cada objeto puede llevar su versión en el otro idioma.",
+ "Automatic follows Obsidian. Item names and descriptions use the selected language when available.": "Automático sigue el idioma de Obsidian. Los nombres y las descripciones se muestran en el idioma seleccionado cuando están disponibles.",
  "Character": "Personaje",
  "Charges": "Cargas",
  "Choose": "Elegir",
@@ -75,7 +75,6 @@ const ES = {
  "Damage with two hands": "Daño a dos manos",
  "Delete": "Eliminar",
  "Description": "Descripción",
- "Description in {0}": "Descripción en {0}",
  "Disadvantage": "Desventaja",
  "Disadvantage on Stealth": "Desventaja en Sigilo",
  "Done": "Terminar",
@@ -101,7 +100,6 @@ const ES = {
  "Mastery": "Maestría",
  "Money": "Dinero",
  "Name": "Nombre",
- "Name in {0}": "Nombre en {0}",
  "Needs attunement": "Con sintonización",
  "New item": "Nuevo objeto",
  "No characters yet. Mark a token as a player character, or add players to the campaign.": "Aún no hay personajes. Marca un token como personaje jugador o añade jugadores a la campaña.",
@@ -152,7 +150,6 @@ const ES = {
  "Take off": "Quitarse",
  "That campaign cannot be read.": "No se puede leer esa campaña.",
  "The only thing you must fill in": "Lo único obligatorio",
- "The same item in {0} (optional)": "El mismo objeto en {0} (opcional)",
  "They appear in the search of Atlas’ inventory and in its random tables. It adds one table per collection and keeps it up to date. Needs the Bases core plugin.": "Salen en el buscador del inventario de Atlas y en sus tablas aleatorias. Añade una tabla por colección y la mantiene al día. Necesita el complemento básico Bases.",
  "This inventory is empty.": "Este inventario está vacío.",
  "This inventory was written by a newer Atlas. Update Items for Atlas.": "Este inventario lo ha escrito un Atlas más nuevo. Actualiza Items for Atlas.",
@@ -264,12 +261,9 @@ const ES = {
  "Belt": "Cinturón",
  "Feet": "Pies",
  "Ring I": "Anillo I",
- "Ring II": "Anillo II",
- "English": "inglés",
- "Spanish": "español"
+ "Ring II": "Anillo II"
 };
 const LANGS = { en: 'English', es: 'Español' };
-const LANG_NAMES = { en: 'English', es: 'Spanish' };
 const otherLang = l => (l === 'es' ? 'en' : 'es');
 const T = (k, ...a) => { const s = LANG === 'es' ? ES[k] ?? k : k; return a.length ? s.replace(/\{(\d)\}/g, (_, i) => String(a[i])) : s; };
 /** Both languages of a fixed text, to find things whichever one is typed. */
@@ -858,13 +852,16 @@ class ItemsPanel extends Component {
     if (this.hold()) return; if (!this.collection) return;
     const v = {}, text = { en: '', es: '' }; this.dropView(); this.turn = (this.turn || 0) + 1; if (o) { Object.assign(text, (await this.catalog.read(o)).text); for (const k of KEYS) if (o[k] !== undefined) v[k] = Array.isArray(o[k]) ? [...o[k]] : o[k]; }
     this.mode = 'edit'; this.dirty = this.dropping = false; this.drawn = null;
-    // The main boxes hold the language on screen, unless the item only exists in the other one.
-    const main = !o || o.language === LANG || o['name_' + LANG] || text[LANG] ? LANG : o.language, second = otherLang(main), names = { [v.language || LANG]: v.name || '', [otherLang(v.language || LANG)]: v['name_' + otherLang(v.language || LANG)] || '' };
-    if (!o) { const g = { weapons: 'Weapon', armor: 'Armor', tools: 'Tool', potions: 'Potion', magic: 'Wondrous Item', mounts: 'Mount', services: 'Service' }[this.f.group]; Object.assign(v, { type: g || 'Gear', magic: ['magic', 'potions'].includes(this.f.group), rarity: 'common' }); names[main] = this.f.text && !this.visible?.length ? this.f.text : ''; }
+    // Older items may have a translation for only one of the two fields.
+    const base = v.language || LANG;
+    const names = { [base]: v.name || '', [otherLang(base)]: v['name_' + otherLang(base)] || '' };
+    const nameLang = names[LANG] ? LANG : base;
+    const descriptionLang = text[LANG] ? LANG : base;
+    if (!o) { const g = { weapons: 'Weapon', armor: 'Armor', tools: 'Tool', potions: 'Potion', magic: 'Wondrous Item', mounts: 'Mount', services: 'Service' }[this.f.group]; Object.assign(v, { type: g || 'Gear', magic: ['magic', 'potions'].includes(this.f.group), rarity: 'common' }); names[nameLang] = this.f.text && !this.visible?.length ? this.f.text : ''; }
     if (variant) { delete v.item_id; v.variant_of = `[[${o.file.basename}]]`; for (const l of ['en', 'es']) if (names[l]) names[l] += l === 'es' ? ' (variante)' : ' (variant)'; }
-    this.form({ v, names, text, main, second, file: o && !variant ? o.file : null, title: !o ? T('New item') : variant ? T('Variant of {0}', nameOf(o)) : T('Edit {0}', nameOf(o)) });
+    this.form({ v, names, text, base, nameLang, descriptionLang, file: o && !variant ? o.file : null, title: !o ? T('New item') : variant ? T('Variant of {0}', nameOf(o)) : T('Edit {0}', nameOf(o)) });
   }
-  form({ v, names, text, main, second, file, title }) {
+  form({ v, names, text, base, nameLang, descriptionLang, file, title }) {
     const d = this.det; d.empty(); d.addClass('ifa-editing'); d.scrollTop = 0; const form = el(d, 'form', 'ifa-form', undefined, { novalidate: '' }); el(form, 'h3', '', title);
     const ref = {}, blocks = [], soil = () => { this.dirty = true; this.dropping = false; }, box = (p, label, cls) => { const l = el(p, 'label', 'ifa-field ' + (cls || '')); el(l, 'span', 'ifa-label', label); return l; };
     const input = (p, k, label, ph, value, cls) => { const i = el(box(p, label, cls), 'input', '', undefined, { type: 'text', placeholder: ph || '', spellcheck: 'false' }); i.value = value ?? (Array.isArray(v[k]) ? v[k].join(', ') : v[k] ?? ''); i.addEventListener('input', soil); return (ref[k] = i); };
@@ -872,7 +869,7 @@ class ItemsPanel extends Component {
     const check = (p, k, label) => { const l = el(p, 'label', 'ifa-check'), i = el(l, 'input', '', undefined, { type: 'checkbox' }); i.checked = v[k] === true; l.createSpan({ text: label }); i.addEventListener('change', () => { soil(); look(); }); return (ref[k] = i); };
     const block = (when, cls) => { const g = el(form, 'div', 'ifa-grid ' + (cls || '')); blocks.push([g, when]); return g; }, is = (...t) => t.includes(ref.type.value), armed = () => is('Weapon', 'Staff', 'Rod');
 
-    const g1 = block(() => true); input(g1, 'name', T('Name'), T('The only thing you must fill in'), names[main], 'ifa-wide'); select(g1, 'type', T('Type'), TYPES);
+    const g1 = block(() => true); input(g1, 'name', T('Name'), T('The only thing you must fill in'), names[nameLang], 'ifa-wide'); select(g1, 'type', T('Type'), TYPES);
     const sub = input(g1, 'subtype', T('Subtype'), T('Optional')), dl = el(g1, 'datalist'); dl.id = 'ifa-' + hex(4); sub.setAttribute('list', dl.id); if (v.subtype) sub.value = T(v.subtype);
     const g2 = block(() => true, 'ifa-row-checks'); check(g2, 'magic', T('Magic')); check(g2, 'consumable', T('Used up when used'));
     const g3 = block(() => ref.magic.checked); select(g3, 'rarity', T('Rarity'), RARITIES); check(g3, 'attunement', T('Requires attunement')); const by = input(g3, 'attunement_by', T('Who can attune to it'), T('Anyone'), undefined, 'ifa-wide').parentElement;
@@ -882,12 +879,19 @@ class ItemsPanel extends Component {
     input(g4, 'others', T('Other properties, separated by commas'), T('Optional'), kept.join(', '), 'ifa-wide'); select(g4, 'mastery', T('Mastery'), ['', ...MASTERIES], '', x => (LANG === 'es' ? `${T(x)} (${x})` : x));
     const g5 = block(() => is('Armor', 'Vehicle')); input(g5, 'ac', T('AC'), T('14 + Dex (max 2)')); input(g5, 'strength', T('Strength needed'), '13'); check(g5, 'stealth_disadvantage', T('Disadvantage on Stealth'));
     const g6 = block(() => is('Weapon', 'Armor', 'Staff', 'Rod', 'Ammunition')), bf = el(g6, 'div', 'ifa-field'); el(bf, 'span', 'ifa-label', T('Magic bonus')); const bc = el(bf, 'div', 'ifa-chips'); let bonus = +v.bonus || 0; const bb = [0, 1, 2, 3].map(n => button(bc, '', n ? '+' + n : T('None'), 'ifa-chip', () => {
-      bonus = n; if (n) { if (!ref.magic.checked) { ref.magic.checked = true; ref.rarity.value = RARITIES[n]; } } ref.name.value = ref.name.value.replace(/ \((variant|variante)\)$/, '').replace(/ \+\d$/, '') + (n ? ' +' + n : ''); if (ref.name2?.value) ref.name2.value = ref.name2.value.replace(/ \((variant|variante)\)$/, '').replace(/ \+\d$/, '') + (n ? ' +' + n : ''); soil(); look(); }));
+      bonus = n;
+      if (n && !ref.magic.checked) { ref.magic.checked = true; ref.rarity.value = RARITIES[n]; }
+      const withBonus = name => name.replace(/ \((variant|variante)\)$/, '').replace(/ \+\d$/, '') + (n ? ' +' + n : '');
+      ref.name.value = withBonus(ref.name.value);
+      const other = otherLang(nameLang);
+      if (names[other]) names[other] = withBonus(names[other]);
+      soil(); look();
+    }));
     const g7 = block(() => true); input(g7, 'price', T('Price'), LANG === 'es' ? '15 po' : '15 GP', showPrice(v.price)); const w0 = readWeight(v.weight, 'en'); input(g7, 'weight', T('Weight'), LANG === 'es' ? '1,5 kg' : '3 lb', w0 ? showNumber(w0.n) + ' ' + w0.unit : v.weight || ''); input(g7, 'charges', T('Charges'), '7'); input(g7, 'recharge', T('Recharge'), T('1d6 + 1 at dawn')); input(g7, 'bundle', T('Units per purchase'), '20'); select(g7, 'slot', T('Worn on'), ['', ...SLOT_CHOICES], '', x => T(SLOTS[x] || 'Ring')); ref.slot.options[0].textContent = T('Automatic');
 
-    const area = (p, label, value, rows) => { const a = el(box(p, label), 'textarea', '', undefined, { rows, placeholder: T('What it is, what it does and how it is used. Obsidian formatting works.') }); a.value = value || ''; a.addEventListener('input', soil); return a; };
-    const text1 = area(form, T('Description'), text[main], '8');
-    const more = el(form, 'details', 'ifa-more-lang'); el(more, 'summary', '', T('The same item in {0} (optional)', T(LANG_NAMES[second]))); if (names[second] || text[second]) more.open = true; input(more, 'name2', T('Name in {0}', T(LANG_NAMES[second])), '', names[second]); const text2 = area(more, T('Description in {0}', T(LANG_NAMES[second])), text[second], '6');
+    const description = el(box(form, T('Description')), 'textarea', '', undefined, { rows: '8', placeholder: T('What it is, what it does and how it is used. Obsidian formatting works.') });
+    description.value = text[descriptionLang];
+    description.addEventListener('input', soil);
     const g8 = block(() => true); input(g8, 'aliases', T('Other names, separated by commas'), T('To find it by them too')); input(g8, 'source', T('Source'), T('Your campaign, a book…'));
 
     const ci = el(form, 'div', 'ifa-field'); el(ci, 'span', 'ifa-label', T('Picture (optional)')); const fi = el(ci, 'div', 'ifa-inline'), frame = el(fi, 'div'), path = el(fi, 'input', '', undefined, { type: 'text', placeholder: T('No picture: its initials are shown'), spellcheck: 'false', 'aria-label': T('Path of the picture') }), pickFile = el(fi, 'input', '', undefined, { type: 'file', accept: 'image/*', hidden: '' }); path.value = v.image || '';
@@ -904,13 +908,14 @@ class ItemsPanel extends Component {
       if (!val('name')) { fail(T('Write a name for the item.')); ref.name.focus(); return; }
       ok.disabled = true;
       try {
-        const t = val('type'), sub = Object.values(SUBTYPES).flat().find(s => plain(T(s)) === plain(val('subtype')) || plain(s) === plain(val('subtype'))) || val('subtype'), arm = armed(), shell = is('Armor', 'Vehicle'), lang = file ? v.language || main : main, n = { [main]: val('name'), [second]: val('name2') }, body = { [main]: text1.value, [second]: text2.value };
-        // If the language it was written in is left without a name, the other one becomes the main one.
-        const base = n[lang] ? lang : otherLang(lang), o = Object.assign({}, v, { name: n[base], language: base, name_en: '', name_es: '', ['name_' + otherLang(base)]: n[otherLang(base)], type: t, subtype: sub, magic: ref.magic.checked, consumable: ref.consumable.checked, rarity: val('rarity'), attunement: ref.attunement.checked, attunement_by: val('attunement_by'),
+        const t = val('type'), sub = Object.values(SUBTYPES).flat().find(s => plain(T(s)) === plain(val('subtype')) || plain(s) === plain(val('subtype'))) || val('subtype'), arm = armed(), shell = is('Armor', 'Vehicle');
+        names[nameLang] = val('name');
+        text[descriptionLang] = description.value;
+        const o = Object.assign({}, v, { name: names[base], language: base, name_en: '', name_es: '', ['name_' + otherLang(base)]: names[otherLang(base)], type: t, subtype: sub, magic: ref.magic.checked, consumable: ref.consumable.checked, rarity: val('rarity'), attunement: ref.attunement.checked, attunement_by: val('attunement_by'),
           damage: arm ? val('damage') : '', damage_type: arm ? val('damage_type') : '', versatile_damage: arm ? val('versatile_damage') : '', range: arm ? val('range') : '', properties: arm ? [...PROPERTIES.filter(p => picked.has(p)).map(p => picked.get(p)), ...list(val('others'))] : [], mastery: arm ? val('mastery') : '',
           ac: shell ? num(val('ac')) : '', strength: shell ? num(val('strength')) : '', stealth_disadvantage: shell && ref.stealth_disadvantage.checked, bonus: is('Weapon', 'Armor', 'Staff', 'Rod', 'Ammunition') && bonus ? bonus : '', price: storePrice(val('price')), weight: storeWeight(val('weight')), charges: num(val('charges')), recharge: val('recharge'), bundle: num(val('bundle')), slot: val('slot'), aliases: list(val('aliases')), source: val('source') });
         o.image = fresh ? await this.savePicture(fresh, o.name) : path.value.trim();
-        const f = file ? await this.catalog.save(file, o, body) : await this.catalog.create(this.collection, o, body);
+        const f = file ? await this.catalog.save(file, o, text) : await this.catalog.create(this.collection, o, text);
         this.dirty = false; this.mode = 'view'; this.sel = f.path; this.toast(file ? T('Item saved.') : T('{0}: item created.', val('name'))); this.catalog.cache = null; d.empty(); d.removeClass('ifa-editing');
         window.setTimeout(() => { if (!this._loaded) return; if (!this.who && this.current() && !this.filtered().some(x => x.path === this.sel)) this.clearFilters(); this.refresh(); this.listEl.querySelector('.ifa-sel')?.scrollIntoView({ block: 'nearest' }); }, 200);
       } catch (x) { console.error('Items for Atlas', x); fail(T('It could not be saved: {0}', x.message)); ok.disabled = false; }
@@ -1054,7 +1059,7 @@ class Settings extends PluginSettingTab {
     return [
       {
         name: T('Language'),
-        desc: T('Changes the whole plugin, and the items already handed out in Atlas. Automatic follows Obsidian. Texts you write are not translated: each item can have its own version in the other language.'),
+        desc: T('Automatic follows Obsidian. Item names and descriptions use the selected language when available.'),
         aliases: ['Language', 'Idioma', 'English', 'Español'],
         control: { type: 'dropdown', key: 'language', options: { auto: T('Automatic'), en: 'English', es: 'Español' } }
       },

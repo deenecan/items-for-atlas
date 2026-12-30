@@ -67,7 +67,7 @@ Who carries the rope? To share it, select **Party** under **Give to…**. On the
 - **Missing Inventory tab?** Right-click the token and choose **Change statblock** to link it to the correct sheet.
 - **Missing Items for Atlas tab?** Use the box icon in the left ribbon or the **Open items in a window** command. Atlas has no official API for this tab, so an Atlas update can affect it.
 
-In **Settings → Items for Atlas**, choose a language and weight unit or turn off the tab to open the panel in its own window. Each item can have a name and description in both English and Spanish. You supply both versions. From Obsidian 1.13 onwards, search Settings for “Language” or “Idioma”.
+In **Settings → Items for Atlas**, choose a language and weight unit or turn off the tab to open the panel in its own window. The form shows one name and one description. If a translation is missing, it shows the original text. From Obsidian 1.13 onwards, search Settings for “Language” or “Idioma”.
 
 Enable Obsidian’s **Bases** core plugin and **Use my items in Atlas** to find your items in Atlas' inventory search and random tables. The plugin keeps one table per collection up to date.
 
@@ -141,7 +141,7 @@ En [la ficha de Brenna](images/character-sheet.png) puedes comprobar que lleva e
 - **¿Falta la pestaña Inventory en la ficha?** Haz clic derecho en el token y elige **Change statblock** para vincularlo a la ficha correcta.
 - **¿Falta la pestaña Items for Atlas?** Pulsa el icono de la caja en la barra lateral izquierda o usa el comando **Abrir objetos en una ventana**. La integración con el gestor depende de la interfaz de Atlas y puede verse afectada por una actualización.
 
-En **Ajustes → Items for Atlas** puedes cambiar el idioma y la unidad de peso o desactivar la pestaña para abrir el panel en su propia ventana. Puedes escribir el nombre y la descripción de cada objeto en inglés y en español. Desde Obsidian 1.13 también puedes buscar «Idioma» o «Language» en Ajustes.
+En **Ajustes → Items for Atlas** puedes cambiar el idioma y la unidad de peso o desactivar la pestaña para abrir el panel en su propia ventana. El formulario muestra un solo nombre y una sola descripción. Si falta una traducción, verás el texto original. Desde Obsidian 1.13 también puedes buscar «Idioma» o «Language» en Ajustes.
 
 Activa el complemento básico **Bases** de Obsidian y la opción **Usar mis objetos en Atlas** para que los objetos aparezcan en el buscador del inventario de Atlas y en sus tablas aleatorias. El plugin mantiene al día una tabla por colección.
 
