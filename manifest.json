@@ -1,0 +1,9 @@
+{
+  "id": "items-for-atlas",
+  "name": "Items for Atlas",
+  "version": "1.0.2",
+  "minAppVersion": "1.8.7",
+  "description": "Create your own items inside Atlas VTT's asset manager and hand them to your players' inventories. In English and Spanish.",
+  "author": "Deen Ecan",
+  "isDesktopOnly": true
+}
